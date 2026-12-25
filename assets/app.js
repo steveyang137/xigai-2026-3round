@@ -196,6 +196,22 @@
       timer = setTimeout(() => { kw = searchInput.value; applyFilters(); }, 100);
     });
   }
+  const THEME_KEY = 'xi2026_theme_v1';
+  const btnTheme = document.getElementById('btnTheme');
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    if (btnTheme) btnTheme.textContent = (t === 'dark') ? '☀️ 白天' : '🌙 黑夜';
+  }
+  const initTheme = document.documentElement.getAttribute('data-theme') || 'light';
+  applyTheme(initTheme);
+  if (btnTheme) {
+    btnTheme.addEventListener('click', () => {
+      const next = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    });
+  }
+
   document.getElementById('btnTop').addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
