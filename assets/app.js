@@ -93,6 +93,7 @@
   function applyFilters() {
     const qLower = kw.trim().toLowerCase();
     const isRound1 = !!document.querySelector('.qblock');
+    const isMn = !!document.querySelector('.mn-card');
     let visibleTotal = 0;
 
     if (isRound1) {
@@ -113,6 +114,14 @@
         const isDone = !!doneMap[item.dataset.qid];
         const matchKw = !qLower || item.textContent.toLowerCase().includes(qLower);
         item.classList.toggle('hidden-by-filter', (onlyStar && !isStar) || (onlyUndone && isDone) || !matchKw);
+      });
+    } else if (isMn) {
+      document.querySelectorAll('.mn-card').forEach(card => {
+        const isStar = card.dataset.star === '1';
+        const matchKw = !qLower || card.textContent.toLowerCase().includes(qLower);
+        const hide = (onlyStar && !isStar) || !matchKw;
+        card.classList.toggle('hidden-by-filter', hide);
+        if (!hide) visibleTotal++;
       });
     } else {
       document.querySelectorAll('.chap-card').forEach(card => {
@@ -142,6 +151,14 @@
   });
   if (btnHideAllA2) btnHideAllA2.addEventListener('click', () => {
     document.querySelectorAll('.mask-box[data-kind="a2"]').forEach(b => setMaskState(b, true));
+  });
+  const btnShowAllMn = document.getElementById('btnShowAllMn');
+  const btnHideAllMn = document.getElementById('btnHideAllMn');
+  if (btnShowAllMn) btnShowAllMn.addEventListener('click', () => {
+    document.querySelectorAll('.mask-box[data-kind="mn"]').forEach(b => setMaskState(b, false));
+  });
+  if (btnHideAllMn) btnHideAllMn.addEventListener('click', () => {
+    document.querySelectorAll('.mask-box[data-kind="mn"]').forEach(b => setMaskState(b, true));
   });
   if (btnMaskA1) btnMaskA1.addEventListener('click', () => {
     maskAns1 = !maskAns1;

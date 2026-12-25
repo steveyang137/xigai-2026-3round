@@ -15,6 +15,9 @@
   --r3: #3f3f46;
   --r3-bg: #f4f4f5;
   --r3-line: #d4d4d8;
+  --mn: #b45309;
+  --mn-bg: #fffbeb;
+  --mn-line: #fde68a;
   --accent: var(--r1);
   --accent-bg: var(--r1-bg);
   --accent-line: var(--r1-line);
@@ -33,6 +36,11 @@ body.theme-r3 {
   --accent: var(--r3);
   --accent-bg: var(--r3-bg);
   --accent-line: var(--r3-line);
+}
+body.theme-mn {
+  --accent: var(--mn);
+  --accent-bg: var(--mn-bg);
+  --accent-line: var(--mn-line);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 108px; }
@@ -91,6 +99,7 @@ body {
 .rtab.active-r1 { background: var(--r1); border-color: var(--r1); color: #fff; }
 .rtab.active-r2 { background: var(--r2); border-color: var(--r2); color: #fff; }
 .rtab.active-r3 { background: var(--ink); border-color: var(--ink); color: #fff; }
+.rtab.active-mn { background: var(--mn); border-color: var(--mn); color: #fff; }
 
 .toolbar {
   max-width: 960px;
@@ -445,6 +454,98 @@ code {
   margin-top: 8px;
 }
 .tip-box strong { color: var(--tip-bar); }
+
+/* Mnemonic inline box (Round 1) + standalone card (mnemonic.html) */
+.mn-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 3.5px solid #d97706;
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin: 0 0 8px;
+  font-size: 13.6px;
+  line-height: 1.5;
+}
+.mn-inline-tag {
+  background: #d97706;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.mn-inline-code {
+  font-weight: 800;
+  color: #92400e;
+}
+.mn-inline-link {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b45309;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mn-inline-link:hover { text-decoration: underline; }
+
+.mn-card {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-left: 4px solid #d97706;
+  border-radius: 10px;
+  padding: 13px 15px;
+  margin: 12px 0;
+}
+.mn-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.mn-card-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.mn-card-jump {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--r1);
+  background: var(--r1-bg);
+  border: 1px solid var(--r1-line);
+  padding: 2px 9px;
+  border-radius: 999px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mn-card-jump:hover { background: #fee2e2; }
+.mn-formula {
+  font-size: 16.5px;
+  font-weight: 900;
+  color: #92400e;
+  background: #fef3c7;
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 6px;
+  margin: 2px 0 6px;
+  letter-spacing: .3px;
+}
+.mn-hint {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 2px 0 6px;
+}
+.mn-detail p { margin: 4px 0; font-size: 14.3px; }
+.mn-detail ul { margin: 4px 0 4px 1.25em; padding: 0; font-size: 14.1px; }
+.mn-detail li { margin: 2px 0; }
+.badge.amber { background: #d97706; }
 
 /* Round 2 & 3 blocks */
 .bd-block {
