@@ -160,6 +160,16 @@
   if (btnHideAllMn) btnHideAllMn.addEventListener('click', () => {
     document.querySelectorAll('.mask-box[data-kind="mn"]').forEach(b => setMaskState(b, true));
   });
+  const btnToggleMnNotes = document.getElementById('btnToggleMnNotes');
+  if (btnToggleMnNotes) {
+    let notesHidden = false;
+    btnToggleMnNotes.addEventListener('click', () => {
+      notesHidden = !notesHidden;
+      document.body.classList.toggle('hide-mn-notes', notesHidden);
+      btnToggleMnNotes.classList.toggle('active', notesHidden);
+      btnToggleMnNotes.textContent = notesHidden ? '显示口诀备注' : '隐藏口诀备注';
+    });
+  }
   if (btnMaskA1) btnMaskA1.addEventListener('click', () => {
     maskAns1 = !maskAns1;
     btnMaskA1.classList.toggle('active', maskAns1);
