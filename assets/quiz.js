@@ -93,7 +93,7 @@
   const elList = document.getElementById('quizList');
   const elSheet = document.getElementById('quizSheet');
   const elScore = document.getElementById('quizScoreBar');
-  const elProg = document.getElementById('quizProgBar');
+  const elProg = document.getElementById('stickyProgBar');
   const elStatsDrawer = document.getElementById('quizStatsDrawer');
   const elExamResult = document.getElementById('examResult');
   const elEmpty = document.getElementById('quizEmpty');
@@ -178,12 +178,26 @@
 
     const allPct = Math.round((allSt.done / (allSt.total || 1)) * 100);
     elStatsDrawer.innerHTML =
+      `<div class="qstats-float-top">` +
+      `<strong>全部 260 题统计</strong>` +
+      `<button type="button" class="btn" id="btnCloseStats">收起 ×</button>` +
+      `</div>` +
       `<div class="qstats-head">` +
-      `<strong>全部 260 题总览</strong>：已刷 <strong>${allSt.done}</strong> / ${allSt.total}（${allPct}%） · ` +
+      `已刷 <strong>${allSt.done}</strong> / ${allSt.total}（${allPct}%） · ` +
       `答对 ${allSt.correct} · 错题 ${allSt.wrong} · 收藏 ${starCnt} · 未做 ${allSt.total - allSt.done}` +
       `</div>` +
       `<div class="qmini-list">${paperRows}</div>` +
-      `<div class="qstats-grid">${typeRows}</div>`;
+      `<div class="qstats-grid">${typeRows}</div>` +
+      `<div class="qstats-float-acts">` +
+      `<button type="button" class="btn" id="btnFloatCopy">📋 复制复盘 (MD)</button>` +
+      `<button type="button" class="btn" id="btnFloatDown">⬇ 下载复盘 .md</button>` +
+      `</div>`;
+    const btnCloseStats = document.getElementById('btnCloseStats');
+    if (btnCloseStats) btnCloseStats.addEventListener('click', () => setStatsOpen(false));
+    const btnFloatCopy = document.getElementById('btnFloatCopy');
+    if (btnFloatCopy) btnFloatCopy.addEventListener('click', () => copyReview(btnFloatCopy));
+    const btnFloatDown = document.getElementById('btnFloatDown');
+    if (btnFloatDown) btnFloatDown.addEventListener('click', () => downloadReview());
   }
 
   function buildReviewMarkdown() {
@@ -293,7 +307,7 @@
     if (elProg) {
       elProg.innerHTML =
         `${buildProgressSegments(st)}` +
-        `<span class="qprog-lbl">${donePct}%（${st.done}/${st.total}）</span>`;
+        `<span class="qprog-lbl">${st.done}/${st.total} (${donePct}%)</span>`;
     }
     renderStatsDrawer();
 
@@ -592,18 +606,21 @@
     });
   }
 
-  // Collapsible detailed stats drawer
+  // Collapsible floating stats drawer (no scrolling to top needed!)
   const btnStatsToggle = document.getElementById('btnStatsToggle');
-  if (btnStatsToggle && elStatsDrawer) {
-    let statsOpen = false;
-    elStatsDrawer.style.display = 'none';
-    btnStatsToggle.addEventListener('click', () => {
-      statsOpen = !statsOpen;
-      elStatsDrawer.style.display = statsOpen ? 'block' : 'none';
+  let statsOpen = false;
+  function setStatsOpen(next) {
+    statsOpen = next;
+    if (elStatsDrawer) elStatsDrawer.style.display = statsOpen ? 'block' : 'none';
+    if (btnStatsToggle) {
       btnStatsToggle.classList.toggle('active', statsOpen);
       btnStatsToggle.textContent = statsOpen ? '收起统计' : '📊 统计';
-      if (statsOpen) renderStatsDrawer();
-    });
+    }
+    if (statsOpen) renderStatsDrawer();
+  }
+  if (btnStatsToggle && elStatsDrawer) {
+    elStatsDrawer.style.display = 'none';
+    btnStatsToggle.addEventListener('click', () => setStatsOpen(!statsOpen));
   }
 
   // Export review report for AI (Copy Markdown + Download .md)
@@ -616,42 +633,40 @@
     btnCloseModal.addEventListener('click', () => { exportModal.style.display = 'none'; });
   }
 
-  if (btnCopyReport) {
-    btnCopyReport.addEventListener('click', async () => {
-      const md = buildReviewMarkdown();
-      try {
-        await navigator.clipboard.writeText(md);
-        const orig = btnCopyReport.textContent;
-        btnCopyReport.textContent = '✅ 已复制复盘！';
-        btnCopyReport.classList.add('active');
-        setTimeout(() => {
-          btnCopyReport.textContent = orig;
-          btnCopyReport.classList.remove('active');
-        }, 2000);
-      } catch (e) {
-        if (exportModal && exportText) {
-          exportText.value = md;
-          exportModal.style.display = 'block';
-          exportText.select();
-        }
+  async function copyReview(btn) {
+    const md = buildReviewMarkdown();
+    try {
+      await navigator.clipboard.writeText(md);
+      const orig = btn.textContent;
+      btn.textContent = '✅ 已复制！';
+      btn.classList.add('active');
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove('active'); }, 2000);
+    } catch (e) {
+      setStatsOpen(false);
+      if (exportModal && exportText) {
+        exportText.value = md;
+        exportModal.style.display = 'block';
+        exportModal.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        exportText.select();
       }
-    });
+    }
   }
-  if (btnDownloadReport) {
-    btnDownloadReport.addEventListener('click', () => {
-      const md = buildReviewMarkdown();
-      const dateTag = new Date().toISOString().slice(0, 10);
-      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `习概四套卷_刷题复盘_${dateTag}.md`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    });
+  function downloadReview() {
+    const md = buildReviewMarkdown();
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `习概四套卷_刷题复盘_${dateTag}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
+
+  if (btnCopyReport) btnCopyReport.addEventListener('click', () => copyReview(btnCopyReport));
+  if (btnDownloadReport) btnDownloadReport.addEventListener('click', () => downloadReview());
 
   syncModeButtons();
   render();
