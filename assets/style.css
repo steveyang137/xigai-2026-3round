@@ -229,6 +229,91 @@ body.theme-qz {
   color: var(--muted);
   margin-top: 4px;
 }
+
+/* Progress bar + Collapsible Stats Drawer + Export Modal */
+.qprog-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+.qprog-track {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--rule);
+  overflow: hidden;
+  display: flex;
+}
+.qprog-seg { height: 100%; transition: width .2s ease; }
+.qprog-seg.ok { background: #22c55e; }
+.qprog-seg.bad { background: #ef4444; }
+.qprog-seg.pick { background: #3b82f6; }
+.qprog-lbl {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.qstats-drawer {
+  background: var(--soft);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 8px 0 4px;
+  font-size: 13px;
+}
+.qstats-head { margin-bottom: 8px; }
+.qmini-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.qmini-row {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.qmini-name { font-weight: 700; }
+.qmini-val { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.qstats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.qstat-card {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 7px 10px;
+  text-align: center;
+}
+.qstat-card-lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+.qstat-card-big { font-size: 15px; font-weight: 800; margin: 1px 0; }
+.qstat-card-sub { font-size: 11.5px; color: var(--muted); }
+.qexport-modal {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.qexport-modal textarea {
+  width: 100%;
+  height: 180px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  margin: 6px 0;
+}
+@media (max-width: 640px) {
+  .qmini-row { grid-template-columns: 56px 1fr; }
+  .qmini-val { grid-column: 1 / -1; margin-top: -3px; }
+  .qstats-grid { grid-template-columns: 1fr; }
+}
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 108px; }
 body {

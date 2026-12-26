@@ -93,6 +93,8 @@
   const elList = document.getElementById('quizList');
   const elSheet = document.getElementById('quizSheet');
   const elScore = document.getElementById('quizScoreBar');
+  const elProg = document.getElementById('quizProgBar');
+  const elStatsDrawer = document.getElementById('quizStatsDrawer');
   const elExamResult = document.getElementById('examResult');
   const elEmpty = document.getElementById('quizEmpty');
 
@@ -100,11 +102,185 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  function typeStats(list) {
+    const res = {
+      single: { total: 0, done: 0, ok: 0, bad: 0 },
+      multi:  { total: 0, done: 0, ok: 0, bad: 0 },
+      judge:  { total: 0, done: 0, ok: 0, bad: 0 },
+    };
+    list.forEach(q => {
+      const r = res[q.type];
+      r.total++;
+      const ans = state.answers[q.id];
+      const hasAns = ans && ans.length > 0;
+      const graded = state.mode === 'exam' ? !!state.examGraded[q.pid] : !!state.submitted[q.id];
+      if (hasAns && (state.mode === 'exam' || state.submitted[q.id])) r.done++;
+      if (graded && hasAns) {
+        if (isCorrect(q, ans)) r.ok++; else r.bad++;
+      }
+    });
+    return res;
+  }
+
+  function buildProgressSegments(st) {
+    const denom = st.total || 1;
+    const pOk = (st.correct / denom) * 100;
+    const pBad = (st.wrong / denom) * 100;
+    const pending = Math.max(0, st.done - st.correct - st.wrong);
+    const pPick = (pending / denom) * 100;
+    return (
+      `<div class="qprog-track">` +
+      `<div class="qprog-seg ok" style="width:${pOk.toFixed(2)}%"></div>` +
+      `<div class="qprog-seg bad" style="width:${pBad.toFixed(2)}%"></div>` +
+      `<div class="qprog-seg pick" style="width:${pPick.toFixed(2)}%"></div>` +
+      `</div>`
+    );
+  }
+
+  function renderStatsDrawer() {
+    if (!elStatsDrawer || elStatsDrawer.style.display === 'none') return;
+    const papers = [
+      { id: 'p1', name: '第一套卷' },
+      { id: 'p2', name: '第二套卷' },
+      { id: 'p3', name: '第三套卷' },
+      { id: 'p4', name: '第四套卷' },
+    ];
+    const allSt = paperStats('all');
+    const starCnt = Object.keys(state.stars).filter(k => state.stars[k]).length;
+    const ts = typeStats(DATA);
+
+    const paperRows = papers.map(p => {
+      const s = paperStats(p.id);
+      const pct = Math.round((s.done / (s.total || 1)) * 100);
+      const gc = s.correct + s.wrong;
+      const acc = gc ? Math.round((s.correct / gc) * 100) : 0;
+      return (
+        `<div class="qmini-row">` +
+        `<span class="qmini-name">${p.name}</span>` +
+        `${buildProgressSegments(s)}` +
+        `<span class="qmini-val">${s.done}/${s.total} (${pct}%) · 正确 ${acc}% · ${s.score.toFixed(1)}/40</span>` +
+        `</div>`
+      );
+    }).join('');
+
+    const typeRows = ['single', 'multi', 'judge'].map(t => {
+      const r = ts[t];
+      const gc = r.ok + r.bad;
+      const acc = gc ? Math.round((r.ok / gc) * 100) : 0;
+      return (
+        `<div class="qstat-card">` +
+        `<div class="qstat-card-lbl">${typeName(t)}题</div>` +
+        `<div class="qstat-card-big">${r.done} / ${r.total}</div>` +
+        `<div class="qstat-card-sub">对 ${r.ok} · 错 ${r.bad} · 正确率 ${acc}%</div>` +
+        `</div>`
+      );
+    }).join('');
+
+    const allPct = Math.round((allSt.done / (allSt.total || 1)) * 100);
+    elStatsDrawer.innerHTML =
+      `<div class="qstats-head">` +
+      `<strong>全部 260 题总览</strong>：已刷 <strong>${allSt.done}</strong> / ${allSt.total}（${allPct}%） · ` +
+      `答对 ${allSt.correct} · 错题 ${allSt.wrong} · 收藏 ${starCnt} · 未做 ${allSt.total - allSt.done}` +
+      `</div>` +
+      `<div class="qmini-list">${paperRows}</div>` +
+      `<div class="qstats-grid">${typeRows}</div>`;
+  }
+
+  function buildReviewMarkdown() {
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 16).replace('T', ' ');
+    const allSt = paperStats('all');
+    const gcAll = allSt.correct + allSt.wrong;
+    const accAll = gcAll ? Math.round((allSt.correct / gcAll) * 100) : 0;
+    const ts = typeStats(DATA);
+
+    const lines = [
+      `# 2026 习思想概论 · 四套模拟卷刷题复盘报告`,
+      ``,
+      `> 导出时间：${dateStr} ｜ 当前模式：${state.mode === 'exam' ? '模考模式' : '刷题模式'}`,
+      ``,
+      `## 一、总体统计`,
+      `- **总进度**：已做 **${allSt.done} / ${allSt.total}** 题（${Math.round((allSt.done / (allSt.total || 1)) * 100)}%），未做 ${allSt.total - allSt.done} 题`,
+      `- **正确率**：答对 **${allSt.correct}** · 错题 **${allSt.wrong}** · 正确率 **${accAll}%**`,
+      `- **累计得分**：**${allSt.score.toFixed(1)} / ${allSt.maxScore.toFixed(1)}** 分`,
+      `- **收藏题数**：${Object.keys(state.stars).filter(k => state.stars[k]).length} 题`,
+      ``,
+      `## 二、分试卷情况`,
+      `| 试卷 | 已做/总题 | 答对 | 错题 | 正确率 | 客观题得分 |`,
+      `| :--- | :---: | :---: | :---: | :---: | :---: |`,
+    ];
+    [
+      { id: 'p1', name: '第一套卷' },
+      { id: 'p2', name: '第二套卷' },
+      { id: 'p3', name: '第三套卷' },
+      { id: 'p4', name: '第四套卷' },
+    ].forEach(p => {
+      const s = paperStats(p.id);
+      const gc = s.correct + s.wrong;
+      const acc = gc ? Math.round((s.correct / gc) * 100) : 0;
+      lines.push(`| ${p.name} | ${s.done}/${s.total} | ${s.correct} | ${s.wrong} | ${acc}% | ${s.score.toFixed(1)}/40.0 |`);
+    });
+
+    lines.push(``, `## 三、分题型正确率`, `| 题型 | 已做/总题 | 答对 | 错题 | 正确率 |`, `| :--- | :---: | :---: | :---: | :---: |`);
+    ['single', 'multi', 'judge'].forEach(t => {
+      const r = ts[t];
+      const gc = r.ok + r.bad;
+      const acc = gc ? Math.round((r.ok / gc) * 100) : 0;
+      lines.push(`| ${typeName(t)}题 | ${r.done}/${r.total} | ${r.ok} | ${r.bad} | ${acc}% |`);
+    });
+
+    const wrongs = DATA.filter(q => {
+      const ans = state.answers[q.id];
+      const graded = state.mode === 'exam' ? !!state.examGraded[q.pid] : !!state.submitted[q.id];
+      return graded && ans && ans.length > 0 && !isCorrect(q, ans);
+    });
+    lines.push(``, `## 四、全部错题明细（共 ${wrongs.length} 题）`);
+    if (wrongs.length === 0) {
+      lines.push(`暂无已判错题目。`);
+    } else {
+      wrongs.forEach((q, i) => {
+        const picked = (state.answers[q.id] || []).slice().sort();
+        const pickedStr = q.type === 'judge' ? (picked[0] === 'T' ? '正确（✓）' : '错误（×）') : picked.join('');
+        const tag = q.tag ? ` [${q.tag}]` : '';
+        const star = state.stars[q.id] ? ' ★收藏' : '';
+        lines.push(``, `### ${i + 1}. ${q.pname} · ${typeName(q.type)} ${q.no}${tag}${star}`);
+        lines.push(`- **题干**：${q.stem}`);
+        if (q.options) {
+          q.options.forEach(o => lines.push(`  - ${o}`));
+        }
+        lines.push(`- **我的选择**：${pickedStr}`);
+        lines.push(`- **参考答案**：${ansText(q)}`);
+        lines.push(`- **解析**：${q.exp}`);
+      });
+    }
+
+    const starredOnly = DATA.filter(q => state.stars[q.id] && !wrongs.includes(q));
+    if (starredOnly.length > 0) {
+      lines.push(``, `## 五、其他收藏题目（共 ${starredOnly.length} 题）`);
+      starredOnly.forEach(q => {
+        lines.push(`- **${q.pname} ${typeName(q.type)} ${q.no}**：${q.stem}（参考答案：${ansText(q)}）`);
+      });
+    }
+
+    lines.push(
+      ``,
+      `---`,
+      ``,
+      `## 请 AI 帮我复盘`,
+      `请根据以上错题和统计数据，帮我：`,
+      `1. 找出我最薄弱的 **3–5 个章节或知识点**（如定位词混淆、多选漏选、易混概念、时间会议）；`,
+      `2. 把每组易错点整理成**极简对比表**（错因 + 正确区分）；`,
+      `3. 给我接下来 **30 分钟内最划算的针对性补漏顺序**。`
+    );
+    return lines.join('\n');
+  }
+
   function renderScoreBar() {
     const st = paperStats(curPaper);
     const allSt = paperStats('all');
     const gradedCnt = st.correct + st.wrong;
     const acc = gradedCnt ? Math.round((st.correct / gradedCnt) * 100) : 0;
+    const donePct = Math.round((st.done / (st.total || 1)) * 100);
     const scorePart = (curPaper !== 'all')
       ? `<span class="qstat accent">客观题得分 <strong>${st.score.toFixed(1)}</strong> / ${st.maxScore.toFixed(0)}</span>`
       : `<span class="qstat accent">累计得分 <strong>${allSt.score.toFixed(1)}</strong> / ${allSt.maxScore.toFixed(0)}</span>`;
@@ -114,6 +290,12 @@
       `<span class="qstat bad">错题 <strong>${st.wrong}</strong></span>` +
       `<span class="qstat">正确率 <strong>${acc}%</strong></span>` +
       scorePart;
+    if (elProg) {
+      elProg.innerHTML =
+        `${buildProgressSegments(st)}` +
+        `<span class="qprog-lbl">${donePct}%（${st.done}/${st.total}）</span>`;
+    }
+    renderStatsDrawer();
 
     // Exam mode grade banner
     if (state.mode === 'exam' && curPaper !== 'all') {
@@ -407,6 +589,67 @@
       open = !open;
       elSheet.style.display = open ? 'grid' : 'none';
       btnSheetToggle.textContent = open ? '收起题卡' : '展开题卡';
+    });
+  }
+
+  // Collapsible detailed stats drawer
+  const btnStatsToggle = document.getElementById('btnStatsToggle');
+  if (btnStatsToggle && elStatsDrawer) {
+    let statsOpen = false;
+    elStatsDrawer.style.display = 'none';
+    btnStatsToggle.addEventListener('click', () => {
+      statsOpen = !statsOpen;
+      elStatsDrawer.style.display = statsOpen ? 'block' : 'none';
+      btnStatsToggle.classList.toggle('active', statsOpen);
+      btnStatsToggle.textContent = statsOpen ? '收起统计' : '📊 统计';
+      if (statsOpen) renderStatsDrawer();
+    });
+  }
+
+  // Export review report for AI (Copy Markdown + Download .md)
+  const btnCopyReport = document.getElementById('btnCopyReport');
+  const btnDownloadReport = document.getElementById('btnDownloadReport');
+  const exportModal = document.getElementById('exportModal');
+  const exportText = document.getElementById('exportText');
+  const btnCloseModal = document.getElementById('btnCloseModal');
+  if (btnCloseModal && exportModal) {
+    btnCloseModal.addEventListener('click', () => { exportModal.style.display = 'none'; });
+  }
+
+  if (btnCopyReport) {
+    btnCopyReport.addEventListener('click', async () => {
+      const md = buildReviewMarkdown();
+      try {
+        await navigator.clipboard.writeText(md);
+        const orig = btnCopyReport.textContent;
+        btnCopyReport.textContent = '✅ 已复制复盘！';
+        btnCopyReport.classList.add('active');
+        setTimeout(() => {
+          btnCopyReport.textContent = orig;
+          btnCopyReport.classList.remove('active');
+        }, 2000);
+      } catch (e) {
+        if (exportModal && exportText) {
+          exportText.value = md;
+          exportModal.style.display = 'block';
+          exportText.select();
+        }
+      }
+    });
+  }
+  if (btnDownloadReport) {
+    btnDownloadReport.addEventListener('click', () => {
+      const md = buildReviewMarkdown();
+      const dateTag = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `习概四套卷_刷题复盘_${dateTag}.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     });
   }
 
